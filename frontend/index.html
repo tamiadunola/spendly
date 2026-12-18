@@ -1,11 +1,12 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Spendly</title>
+  <title>Spendly — Save Smarter</title>
+  <link rel="icon" href="spendly-logo.png" />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 
@@ -13,178 +14,216 @@
   <div class="container">
 
     <!-- TOPBAR -->
-    <div class="topbar">
+    <header class="topbar">
       <div class="brand">
-        <div class="logo">
-          <img src="../assets/spendly-logo.png" alt="Spendly logo" />
-        </div>
-
+        <img class="logo" src="spendly-logo.png" alt="Spendly logo" />
         <div class="brandText">
           <h1>Spendly</h1>
-          <p class="sub">Save Smarter: Goals • Groceries • Subscriptions</p>
+          <p class="sub">Save Smarter: Goals • Groceries • Bills • Subscriptions</p>
         </div>
       </div>
 
       <div class="pills">
-        <span class="pill">Demo Mode</span>
+        <span class="pill" id="aiPill" title="Receipt parsing mode">Local parsing</span>
         <span class="pill" id="todayPill">Today</span>
+        <details class="menu">
+          <summary class="pill pillBtn" aria-label="Data options">⚙︎</summary>
+          <div class="menuBody">
+            <button type="button" class="btn ghost" id="resetDemoBtn">Load demo data</button>
+            <button type="button" class="btn ghost danger" id="clearAllBtn">Clear all data</button>
+            <p class="muted small">Your data is stored only in this browser.</p>
+          </div>
+        </details>
       </div>
-    </div>
+    </header>
 
-    <!-- TOP SECTION LINKS -->
-    <div class="sectionNav" aria-label="Spendly sections">
+    <!-- SECTION LINKS -->
+    <nav class="sectionNav" aria-label="Spendly sections">
       <a href="#goals" class="sectionLink active" data-target="goals">🎯 Goals</a>
+      <a href="#spending" class="sectionLink" data-target="spending">💸 Spending</a>
       <a href="#food" class="sectionLink" data-target="food">🍓 Food</a>
       <a href="#bills" class="sectionLink" data-target="bills">📅 Bills</a>
       <a href="#subs" class="sectionLink" data-target="subs">🧾 Subscriptions</a>
+    </nav>
+
+    <!-- INSIGHTS -->
+    <div class="insights">
+      <div class="insightRow" id="insightRow"></div>
+      <div class="goodNews" id="goodNews"></div>
     </div>
 
-    <!-- SINGLE COLUMN STACK -->
-    <div class="stack">
+    <main class="stack">
 
       <!-- GOALS -->
       <section id="goals" class="card">
-        <h2>Savings Goal</h2>
-
-        <div class="row">
-          <div class="kpi">
-            <div class="label">Goal</div>
-
-            <!-- NEW: user input (keeps layout) -->
-            <input
-              id="goalInput"
-              type="number"
-              inputmode="decimal"
-              placeholder="Type goal ($)"
-              style="margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,192,203,0.45);background:rgba(255,255,255,0.85);font-weight:700;color:rgba(59,10,34,0.92);outline:none;"
-            />
-
-            <div class="value" id="goalValue">$0</div>
-            <div class="hint">Target Amount</div>
-          </div>
-
-          <div class="kpi">
-            <div class="label">Saved</div>
-
-            <!-- NEW: user input (editable anytime) -->
-            <input
-              id="savedInput"
-              type="number"
-              inputmode="decimal"
-              placeholder="Type saved ($)"
-              style="margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,192,203,0.45);background:rgba(255,255,255,0.85);font-weight:700;color:rgba(59,10,34,0.92);outline:none;"
-            />
-
-            <div class="value" id="savedValue">$0</div>
-            <div class="hint" id="paceHint">On Track</div>
-          </div>
+        <div class="cardHead">
+          <h2>Savings Goal</h2>
+          <span class="badge"><span class="dot green" id="statusDot"></span><span id="statusText">Healthy</span></span>
         </div>
+
+        <div class="row three">
+          <label class="kpi">
+            <span class="label">Goal</span>
+            <input id="goalInput" class="input" type="number" min="0" step="1" inputmode="decimal" placeholder="Target ($)" />
+            <span class="value" id="goalValue">$0</span>
+          </label>
+
+          <label class="kpi">
+            <span class="label">Saved so far</span>
+            <input id="savedInput" class="input" type="number" min="0" step="1" inputmode="decimal" placeholder="Saved ($)" />
+            <span class="value" id="savedValue">$0</span>
+          </label>
+
+          <label class="kpi">
+            <span class="label">Target date</span>
+            <input id="deadlineInput" class="input" type="date" />
+            <span class="value" id="weeklyValue">$0/wk</span>
+          </label>
+        </div>
+
+        <form class="inlineForm" id="depositForm">
+          <input class="input" id="depositAmount" type="number" min="0.01" step="0.01" placeholder="Add to savings ($)" required />
+          <button class="btn" type="submit">+ Log savings</button>
+        </form>
 
         <div class="progressWrap">
-          <div class="progress">
-            <div class="progress-bar" id="goalBar"></div>
-          </div>
-
+          <div class="progress"><div class="progressBar" id="goalBar"></div></div>
           <div class="mini">
-            <span id="goalText">0% Complete</span>
-            <span class="badge">
-              <span class="dot green"></span>
-              <span id="statusText">Healthy</span>
-            </span>
+            <span id="goalText">0% complete</span>
+            <span id="paceHint" class="muted">On track</span>
           </div>
         </div>
 
-        <div class="footerNote" id="tipText">Tip Will Appear Here.</div>
+        <div class="footerNote" id="tipText"></div>
       </section>
 
       <!-- SPENDING -->
       <section id="spending" class="card">
-        <h2>Spending Breakdown</h2>
+        <div class="cardHead">
+          <h2>Spending Breakdown</h2>
+          <span class="muted" id="spendTotal">$0 in the last 30 days</span>
+        </div>
 
         <div class="chartWrap">
-          <canvas id="spendingChart"></canvas>
-        </div>
-        <div class="chartTitle">Spend By Category (Last 30 Days)</div>
-
-        <!-- Calm insight chips (max 1–2) -->
-        <div class="insights">
-          <div class="insightRow" id="insightRow"></div>
-          <div class="goodNews" id="goodNews">✨ Good news will appear here.</div>
+          <canvas id="spendingChart" aria-label="Spending by category, last 30 days"></canvas>
+          <div class="chartEmpty" id="chartEmpty" hidden>No spending recorded in the last 30 days yet.</div>
         </div>
 
-        <!-- Upload area -->
+        <!-- Upload -->
         <div class="uploadBox">
-          <div class="uploadTitle">Upload a Receipt or Bank Statement</div>
-          <div class="uploadHint">Spendly reads totals + keywords to update your dashboard (demo OCR).</div>
+          <div class="uploadTitle">Upload a receipt or bank statement</div>
+          <div class="uploadHint">Spendly reads the image, finds purchases and groceries, and lets you review them before anything is saved.</div>
 
-          <label class="uploadBtn">
-            <input id="receiptInput" type="file" accept="image/*,.png,.jpg,.jpeg" />
-            📎 Choose File
+          <label class="btn uploadBtn">
+            <input id="receiptInput" type="file" accept="image/*" />
+            📎 Choose image
           </label>
 
-          <div class="uploadStatus" id="ocrStatus">No File Uploaded Yet.</div>
+          <div class="uploadStatus" id="ocrStatus">No file uploaded yet.</div>
+
+          <div class="review" id="reviewBox" hidden>
+            <h3>Review what Spendly found</h3>
+            <div id="reviewContent"></div>
+            <div class="reviewActions">
+              <button type="button" class="btn" id="reviewAccept">Add selected</button>
+              <button type="button" class="btn ghost" id="reviewDiscard">Discard</button>
+            </div>
+          </div>
 
           <details class="ocrOutput">
-            <summary>Preview OCR Text</summary>
-            <pre id="ocrText"></pre>
+            <summary>Show / paste text instead</summary>
+            <p class="muted small">You can edit the recognised text, or paste text from a statement, then re-analyse it.</p>
+            <textarea id="ocrText" class="input" rows="6" placeholder="e.g. 2026-12-01  NETFLIX.COM  17.99"></textarea>
+            <button type="button" class="btn ghost" id="analyzeTextBtn">Analyse text</button>
           </details>
+        </div>
+
+        <h3>Transactions</h3>
+        <form class="gridForm" id="txnForm">
+          <input class="input" id="txnDesc" placeholder="Description" required maxlength="80" />
+          <input class="input" id="txnAmount" type="number" min="0.01" step="0.01" placeholder="Amount ($)" required />
+          <select class="input" id="txnCategory"></select>
+          <input class="input" id="txnDate" type="date" required />
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <div class="tableWrap">
+          <table class="table">
+            <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead>
+            <tbody id="txnTable"></tbody>
+          </table>
         </div>
       </section>
 
       <!-- FOOD -->
       <section id="food" class="card">
-        <h2>Fridge & Pantry</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>Qty</th>
-              <th>Expires</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="foodTable"></tbody>
-        </table>
-        <div class="footerNote">Reminder: Items Within 3 Days Show As “Use Soon”.</div>
+        <div class="cardHead">
+          <h2>Fridge &amp; Pantry</h2>
+          <span class="muted" id="foodSummary"></span>
+        </div>
+        <form class="gridForm" id="foodForm">
+          <input class="input" id="foodName" placeholder="Item (e.g. Milk)" required maxlength="60" />
+          <input class="input" id="foodQty" type="number" min="1" step="1" value="1" required aria-label="Quantity" />
+          <input class="input" id="foodExpires" type="date" aria-label="Expiry date" title="Leave blank to estimate" />
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <div class="tableWrap">
+          <table class="table">
+            <thead><tr><th>Item</th><th>Qty</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+            <tbody id="foodTable"></tbody>
+          </table>
+        </div>
+        <div class="footerNote">Leave the date blank and Spendly estimates shelf life. Items within 3 days show as “Use soon”.</div>
       </section>
 
       <!-- BILLS -->
       <section id="bills" class="card">
-        <h2>Bill Deadlines</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Bill</th>
-              <th>Due</th>
-              <th>Amount</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="billsTable"></tbody>
-        </table>
-        <div class="footerNote">Spendly Flags “Due Soon” Bills So You Don’t Miss Payments.</div>
+        <div class="cardHead">
+          <h2>Bill Deadlines</h2>
+          <span class="muted" id="billsSummary"></span>
+        </div>
+        <form class="gridForm" id="billForm">
+          <input class="input" id="billName" placeholder="Bill (e.g. Phone plan)" required maxlength="60" />
+          <input class="input" id="billAmount" type="number" min="0" step="0.01" placeholder="Amount ($)" required />
+          <input class="input" id="billDue" type="date" required aria-label="Due date" />
+          <label class="check"><input type="checkbox" id="billRecurring" checked /> Monthly</label>
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <div class="tableWrap">
+          <table class="table">
+            <thead><tr><th>Bill</th><th>Due</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody id="billsTable"></tbody>
+          </table>
+        </div>
+        <div class="footerNote">“Mark paid” logs the payment as spending and rolls monthly bills to next month.</div>
       </section>
 
       <!-- SUBSCRIPTIONS -->
       <section id="subs" class="card">
-        <h2>Subscriptions</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Service</th>
-              <th>Cost</th>
-              <th>Last Used</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="subsTable"></tbody>
-        </table>
-        <div class="footerNote">Spendly Suggests Pausing Subscriptions You’re Not Using.</div>
+        <div class="cardHead">
+          <h2>Subscriptions</h2>
+          <span class="muted" id="subsSummary"></span>
+        </div>
+        <form class="gridForm" id="subForm">
+          <input class="input" id="subName" placeholder="Service (e.g. Netflix)" required maxlength="60" />
+          <input class="input" id="subCost" type="number" min="0" step="0.01" placeholder="$/month" required />
+          <input class="input" id="subLastUsed" type="date" aria-label="Last used" title="Last used" />
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <div class="tableWrap">
+          <table class="table">
+            <thead><tr><th>Service</th><th class="num">Cost</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+            <tbody id="subsTable"></tbody>
+          </table>
+        </div>
+        <div class="footerNote">Subscriptions you haven’t used in 30+ days are flagged so you can pause them.</div>
       </section>
 
-    </div>
+    </main>
+
+    <footer class="pageFoot muted small">Spendly • built at a hackathon, finished with love 💗</footer>
   </div>
 
+  <script src="parser.js"></script>
   <script src="dashboard.js"></script>
 </body>
 </html>
